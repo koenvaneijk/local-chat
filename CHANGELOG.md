@@ -5,6 +5,13 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-11-27
+
+### Added
+- **New-conversation shortcut:** `Ctrl+Alt+N` (`⌘+Alt+N` on macOS) creates a new conversation from anywhere in the window; the New Chat button shows the shortcut badge.
+- **Message-entry focus on open:** clicking the tray icon (or re-launching `local-chat`) focuses the composer instead of leaving focus on whatever element held it.
+- **Tray: "Start with Windows"** — right-click the tray icon and toggle **Start with Windows** to launch Local Chat in the tray (no window) at Windows sign-in, mirroring the Gmail tray app. The menu item is checked while the Run-key registration is active; on non-Windows platforms it stays unchecked and enabling it does nothing (failures are logged to `tray.log`). `pythonw.exe -m local_chat.desktop --minimized` is a documented headless launch path, and a background re-launch no longer pops the window of an already-running instance.
+
 ## [0.3.1] - 2026-11-27
 
 ### Fixed
