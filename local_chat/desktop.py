@@ -118,6 +118,15 @@ def _find_chromium_binary() -> str | None:
     return None
 
 
+def _is_snap_chromium(path: str | None) -> bool:
+    """True for snap-injected launchers (e.g. /snap/bin/chromium).
+
+    Snap-confined Chromium cannot write to a custom --user-data-dir outside its
+    sandbox, so forcing one makes the browser abort with exit code 21.
+    """
+    return bool(path) and "/snap/" in path
+
+
 def _open_app_window(port: int) -> None:
     """Focus an existing Local Chat window, or launch a chromeless Edge/Chrome --app window."""
     if _focus_existing_window_windows("Local Chat"):
@@ -126,15 +135,18 @@ def _open_app_window(port: int) -> None:
     url = f"http://127.0.0.1:{port}"
     browser = _find_chromium_binary()
     if browser:
-        profile_dir = str(get_browser_profile_dir())
-        cmd = [
-            browser,
-            f"--app={url}",
-            f"--user-data-dir={profile_dir}",
-            "--window-size=1120,760",
-            "--no-first-run",
-            "--no-default-browser-check",
-        ]
+        cmd = [browser, f"--app={url}"]
+        # Snap-confined Chromium can't write to our profile dir (no SingletonLock),
+        # so let it use the profile managed by the snap instead.
+        if not _is_snap_chromium(browser):
+            cmd.append(f"--user-data-dir={get_browser_profile_dir()}")
+        cmd.extend(
+            [
+                "--window-size=1120,760",
+                "--no-first-run",
+                "--no-default-browser-check",
+            ]
+        )
         creationflags = 0
         if sys.platform == "win32":
             creationflags = subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP
