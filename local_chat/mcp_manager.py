@@ -18,6 +18,43 @@ def _safe_tool_name(server_id: str, tool_name: str) -> str:
     return cleaned[:64]
 
 
+def _extract_tool_schema(tool: Any) -> dict[str, Any]:
+    """Return the tool's input schema as a plain dict.
+
+    mcp SDK 1.x exposes `inputSchema` (a dict) on Tool; mcp SDK 2.x exposes
+    `input_schema` (a dict, or a pydantic model when a versioned wire type is
+    in play). Either way we normalize to a JSON-schema dict for OpenAI tools.
+    """
+    schema = getattr(tool, "input_schema", None)
+    if schema is None:
+        schema = getattr(tool, "inputSchema", None)
+    if isinstance(schema, dict):
+        return schema
+    model_dump = getattr(schema, "model_dump", None)
+    if callable(model_dump):
+        try:
+            dumped = model_dump(mode="json", by_alias=True)
+        except TypeError:
+            try:
+                dumped = model_dump()
+            except Exception:
+                dumped = None
+        if isinstance(dumped, dict):
+            return dumped
+    return {"type": "object", "properties": {}}
+
+
+def _extract_is_error(result: Any) -> bool:
+    """Read the isError flag from a CallToolResult across mcp SDK versions.
+
+    mcp SDK 1.x exposes `isError`; mcp SDK 2.x exposes `is_error`.
+    """
+    is_error = getattr(result, "is_error", None)
+    if is_error is None:
+        is_error = getattr(result, "isError", False)
+    return bool(is_error)
+
+
 @dataclass
 class MCPServerState:
     config: dict[str, Any]
@@ -101,7 +138,7 @@ class MCPManager:
             for t in tools_resp.tools:
                 oai_name = _safe_tool_name(sid, t.name)
                 tool_map[oai_name] = t.name
-                schema = t.inputSchema if isinstance(t.inputSchema, dict) else {"type": "object", "properties": {}}
+                schema = _extract_tool_schema(t)
                 openai_tools.append(
                     {
                         "type": "function",
@@ -186,7 +223,7 @@ class MCPManager:
                     else:
                         parts.append(json.dumps(item.model_dump() if hasattr(item, "model_dump") else str(item)))
                 text = "\n".join(parts).strip() or "(empty result)"
-                return text, bool(getattr(result, "isError", False))
+                return text, _extract_is_error(result)
             except Exception as exc:
                 if attempt == 0:
                     async with self._lock:
