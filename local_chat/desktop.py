@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import os
 import shutil
 import subprocess
@@ -15,8 +16,11 @@ import pystray
 import uvicorn
 from PIL import Image, ImageDraw
 
-from .config import get_browser_profile_dir, load_config
+from .config import get_browser_profile_dir, get_data_dir, load_config
+from .startup import is_startup, set_startup
 from .server import app, set_show_window_callback
+
+LOG = logging.getLogger("local-chat-tray")
 
 
 def _make_tray_icon() -> Image.Image:
@@ -31,9 +35,14 @@ def _make_tray_icon() -> Image.Image:
     return img
 
 
-def _try_wake_existing(port: int) -> bool:
+def _try_wake_existing(port: int, open_window: bool) -> bool:
+    """Wake the already-running instance. When open_window is False (boot /
+    background launch) only probe health so the existing window is not popped."""
     try:
-        req = urllib.request.Request(f"http://127.0.0.1:{port}/api/show", method="POST")
+        if open_window:
+            req = urllib.request.Request(f"http://127.0.0.1:{port}/api/show", method="POST")
+        else:
+            req = urllib.request.Request(f"http://127.0.0.1:{port}/api/health")
         with urllib.request.urlopen(req, timeout=0.4) as resp:
             return resp.status == 200
     except Exception:
@@ -164,8 +173,14 @@ def run_desktop(port: int | None = None, open_on_start: bool = True) -> None:
     cfg = load_config()
     listen_port = int(port or cfg.get("port") or 18421)
 
+    logging.basicConfig(
+        filename=str(get_data_dir() / "tray.log"),
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(message)s",
+    )
+
     # Single-instance behavior: wake/focus existing tray instance if already running
-    if _try_wake_existing(listen_port):
+    if _try_wake_existing(listen_port, open_on_start):
         return
 
     uvi_config = uvicorn.Config(
@@ -185,6 +200,13 @@ def run_desktop(port: int | None = None, open_on_start: bool = True) -> None:
     def open_window(*_args: Any) -> None:
         _open_app_window(listen_port)
 
+    def toggle_start(icon, item):
+        try:
+            set_startup(not is_startup())
+        except Exception:
+            LOG.exception("Windows startup registration failed")
+        icon.update_menu()
+
     def quit_app(*_args: Any) -> None:
         tray = tray_ref.get("tray")
         if tray is not None:
@@ -198,6 +220,7 @@ def run_desktop(port: int | None = None, open_on_start: bool = True) -> None:
 
     tray_menu = pystray.Menu(
         pystray.MenuItem("Open Local Chat", open_window, default=True),
+        pystray.MenuItem("Start with Windows", toggle_start, checked=lambda i: is_startup()),
         pystray.Menu.SEPARATOR,
         pystray.MenuItem("Quit", quit_app),
     )
@@ -217,4 +240,10 @@ def run_desktop(port: int | None = None, open_on_start: bool = True) -> None:
 
 
 if __name__ == "__main__":
-    run_desktop()
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Launch Local Chat tray app (opens in Edge --app window).")
+    parser.add_argument("--port", type=int, default=None, help="Localhost port (default from config: 18421)")
+    parser.add_argument("--minimized", action="store_true", help="Start in the system tray without opening a window")
+    args = parser.parse_args()
+    run_desktop(port=args.port, open_on_start=not args.minimized)
