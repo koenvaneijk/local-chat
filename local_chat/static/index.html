@@ -662,7 +662,7 @@
     <aside class="sidebar">
       <div class="sidebar-top">
         <button class="icon-btn" id="settingsBtn" title="Settings" style="align-self: flex-end;">⚙</button>
-        <button class="btn btn-primary" id="newChatBtn" title="New chat">✎ New Chat</button>
+        <button class="btn btn-primary" id="newChatBtn" title="New chat (Ctrl+Alt+N)">✎ New Chat <span class="kbd">Ctrl+Alt+N</span></button>
         <button class="search-trigger" id="openSearchBtn" type="button">
           <span>🔍</span>
           <span class="kbd">Ctrl+K</span>
@@ -993,7 +993,7 @@
       box.innerHTML = `
         <div class="empty-state">
           <h2>Local Chat</h2>
-          <p>Ask a question or query your connected MCP tools. Press <strong>Ctrl+K</strong> anytime to search past conversations.</p>
+          <p>Ask a question or query your connected MCP tools. Press <strong>Ctrl+K</strong> to search past conversations · <strong>Ctrl+Alt+N</strong> for a new chat.</p>
         </div>
       `;
       return;
@@ -1478,9 +1478,23 @@
     }
   });
 
+  // Focus the composer whenever the app regains focus (tray icon, relaunch, fresh window)
+  function anyModalOpen() {
+    return Boolean(document.querySelector(".modal-backdrop.open"));
+  }
+  function focusPromptInput() {
+    if (anyModalOpen()) return;
+    const ta = $("promptInput");
+    if (ta && document.activeElement !== ta) ta.focus();
+  }
+  window.addEventListener("focus", focusPromptInput);
+
   // Global keyboard shortcuts
   window.addEventListener("keydown", (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+    if ((e.ctrlKey || e.metaKey) && e.altKey && e.key.toLowerCase() === "n") {
+      e.preventDefault();
+      newConversation();
+    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
       e.preventDefault();
       openSearchModal();
     } else if (e.key === "Escape") {
@@ -1497,6 +1511,7 @@
     if (state.conversations.length) {
       await selectConversation(state.conversations[0].id);
     }
+    focusPromptInput();
   })();
 </script>
 </body>
