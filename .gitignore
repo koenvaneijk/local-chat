@@ -1,0 +1,36 @@
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Tool caches & coverage
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# App data & secrets — never commit
+# config.json contains your API key and MCP definitions
+config.json
+.env
+.env.*
+*.log
+*.sqlite
+*.sqlite3
+*.db
+browser_profile/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+desktop.ini

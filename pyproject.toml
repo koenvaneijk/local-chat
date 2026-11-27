@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "local-chat"
+version = "0.2.0"
+description = "Minimal native-feeling desktop chat client for OpenAI-compatible endpoints and local stdio MCP servers"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+dependencies = [
+    "mcp>=1.6,<3",
+    "starlette>=0.37,<1",
+    "uvicorn>=0.30,<1",
+    "httpx>=0.27,<1",
+    "pystray>=0.19.5,<1",
+    "Pillow>=10,<13",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+]
+
+[project.scripts]
+local-chat = "local_chat.cli:main_desktop"
+local-chat-web = "local_chat.cli:main_web"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["local_chat*"]
+
+[tool.setuptools.package-data]
+local_chat = ["static/*"]

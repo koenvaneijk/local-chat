@@ -1,0 +1,208 @@
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import sys
+import threading
+import time
+import urllib.request
+import webbrowser
+from pathlib import Path
+from typing import Any
+
+import pystray
+import uvicorn
+from PIL import Image, ImageDraw
+
+from .config import get_browser_profile_dir, load_config
+from .server import app, set_show_window_callback
+
+
+def _make_tray_icon() -> Image.Image:
+    """Generate a crisp minimal chat-bubble icon for the system tray."""
+    size = 64
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    draw.rounded_rectangle([4, 6, 60, 52], radius=14, fill=(37, 99, 235, 255))
+    draw.polygon([(18, 50), (30, 50), (14, 60)], fill=(37, 99, 235, 255))
+    for cx in (20, 32, 44):
+        draw.ellipse([cx - 4, 25, cx + 4, 33], fill=(255, 255, 255, 255))
+    return img
+
+
+def _try_wake_existing(port: int) -> bool:
+    try:
+        req = urllib.request.Request(f"http://127.0.0.1:{port}/api/show", method="POST")
+        with urllib.request.urlopen(req, timeout=0.4) as resp:
+            return resp.status == 200
+    except Exception:
+        return False
+
+
+def _wait_for_server(port: int, timeout: float = 10.0) -> bool:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/health", timeout=0.3) as resp:
+                if resp.status == 200:
+                    return True
+        except Exception:
+            time.sleep(0.1)
+    return False
+
+
+def _focus_existing_window_windows(title_substring: str = "Local Chat") -> bool:
+    """Find an open Local Chat app window on Windows and bring it to the foreground."""
+    if sys.platform != "win32":
+        return False
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        user32 = ctypes.windll.user32
+        SW_RESTORE = 9
+        matched: list[int] = []
+
+        @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+        def enum_cb(hwnd: int, _lparam: int) -> bool:
+            if not user32.IsWindowVisible(hwnd):
+                return True
+            length = user32.GetWindowTextLengthW(hwnd)
+            if length <= 0:
+                return True
+            buf = ctypes.create_unicode_buffer(length + 1)
+            user32.GetWindowTextW(hwnd, buf, length + 1)
+            if title_substring.lower() in buf.value.lower():
+                matched.append(hwnd)
+                return False
+            return True
+
+        user32.EnumWindows(enum_cb, 0)
+        if not matched:
+            return False
+
+        hwnd = matched[0]
+        if user32.IsIconic(hwnd):
+            user32.ShowWindow(hwnd, SW_RESTORE)
+        user32.SetForegroundWindow(hwnd)
+        return True
+    except Exception:
+        return False
+
+
+def _find_chromium_binary() -> str | None:
+    """Locate Microsoft Edge (preferred on Windows) or Google Chrome."""
+    candidates: list[str] = []
+    if sys.platform == "win32":
+        pf = os.environ.get("PROGRAMFILES", r"C:\Program Files")
+        pf86 = os.environ.get("PROGRAMFILES(X86)", r"C:\Program Files (x86)")
+        local = os.environ.get("LOCALAPPDATA", "")
+        candidates.extend(
+            [
+                str(Path(pf86) / "Microsoft" / "Edge" / "Application" / "msedge.exe"),
+                str(Path(pf) / "Microsoft" / "Edge" / "Application" / "msedge.exe"),
+                str(Path(pf) / "Google" / "Chrome" / "Application" / "chrome.exe"),
+                str(Path(pf86) / "Google" / "Chrome" / "Application" / "chrome.exe"),
+                str(Path(local) / "Google" / "Chrome" / "Application" / "chrome.exe"),
+            ]
+        )
+    for name in ("msedge", "microsoft-edge", "google-chrome", "chromium", "chromium-browser"):
+        found = shutil.which(name)
+        if found:
+            candidates.append(found)
+
+    for path in candidates:
+        if path and Path(path).exists():
+            return path
+    return None
+
+
+def _open_app_window(port: int) -> None:
+    """Focus an existing Local Chat window, or launch a chromeless Edge/Chrome --app window."""
+    if _focus_existing_window_windows("Local Chat"):
+        return
+
+    url = f"http://127.0.0.1:{port}"
+    browser = _find_chromium_binary()
+    if browser:
+        profile_dir = str(get_browser_profile_dir())
+        cmd = [
+            browser,
+            f"--app={url}",
+            f"--user-data-dir={profile_dir}",
+            "--window-size=1120,760",
+            "--no-first-run",
+            "--no-default-browser-check",
+        ]
+        creationflags = 0
+        if sys.platform == "win32":
+            creationflags = subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP
+        subprocess.Popen(
+            cmd,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            creationflags=creationflags,
+        )
+    else:
+        webbrowser.open(url)
+
+
+def run_desktop(port: int | None = None, open_on_start: bool = True) -> None:
+    cfg = load_config()
+    listen_port = int(port or cfg.get("port") or 18421)
+
+    # Single-instance behavior: wake/focus existing tray instance if already running
+    if _try_wake_existing(listen_port):
+        return
+
+    uvi_config = uvicorn.Config(
+        app,
+        host="127.0.0.1",
+        port=listen_port,
+        log_level="warning",
+    )
+    uvi_server = uvicorn.Server(uvi_config)
+
+    server_thread = threading.Thread(target=uvi_server.run, daemon=True, name="local-chat-uvicorn")
+    server_thread.start()
+    _wait_for_server(listen_port)
+
+    tray_ref: dict[str, Any] = {"tray": None}
+
+    def open_window(*_args: Any) -> None:
+        _open_app_window(listen_port)
+
+    def quit_app(*_args: Any) -> None:
+        tray = tray_ref.get("tray")
+        if tray is not None:
+            try:
+                tray.stop()
+            except Exception:
+                pass
+        uvi_server.should_exit = True
+
+    set_show_window_callback(open_window)
+
+    tray_menu = pystray.Menu(
+        pystray.MenuItem("Open Local Chat", open_window, default=True),
+        pystray.Menu.SEPARATOR,
+        pystray.MenuItem("Quit", quit_app),
+    )
+    tray_icon = pystray.Icon("local-chat", _make_tray_icon(), "Local Chat", tray_menu)
+    tray_ref["tray"] = tray_icon
+
+    if open_on_start:
+        threading.Timer(0.15, open_window).start()
+
+    try:
+        # Run pystray on the main thread (most reliable on Windows)
+        tray_icon.run()
+    finally:
+        set_show_window_callback(None)
+        uvi_server.should_exit = True
+        server_thread.join(timeout=3.0)
+
+
+if __name__ == "__main__":
+    run_desktop()
