@@ -88,19 +88,6 @@
       border-bottom: 1px solid var(--border);
     }
 
-    .brand-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .brand {
-      font-weight: 650;
-      font-size: 14px;
-      letter-spacing: -0.01em;
-    }
-
     .icon-btn {
       background: transparent;
       border: 1px solid transparent;
@@ -233,18 +220,6 @@
       font-size: 12px;
     }
 
-    .spend-pill {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 4px 10px;
-      cursor: pointer;
-      color: var(--text-muted);
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-    }
-    .spend-pill:hover { border-color: var(--accent); color: var(--text); }
-
     /* Main Workspace */
     .main {
       display: flex;
@@ -263,25 +238,6 @@
       gap: 12px;
       flex-wrap: wrap;
     }
-
-    .topbar-left, .topbar-right {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .model-select {
-      padding: 5px 10px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--bg-elevated);
-      color: var(--text);
-      font-size: 13px;
-      max-width: 280px;
-      outline: none;
-    }
-    .model-select:focus { border-color: var(--accent); }
 
     .mcp-pills {
       display: flex;
@@ -317,12 +273,6 @@
     }
     .dot.connected { background: var(--ok); }
     .dot.error { background: var(--danger); }
-
-    .thread-stats {
-      font-size: 11.5px;
-      color: var(--text-muted);
-      font-variant-numeric: tabular-nums;
-    }
 
     /* Messages */
     .messages {
@@ -471,14 +421,6 @@
       max-height: 200px;
       overflow-y: auto;
       background: var(--code-bg);
-    }
-
-    .cost-line {
-      margin-top: 5px;
-      font-size: 11px;
-      color: var(--text-muted);
-      font-variant-numeric: tabular-nums;
-      padding-left: 4px;
     }
 
     /* Composer */
@@ -706,34 +648,6 @@
       background: var(--bg);
     }
 
-    .stats-cards {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 10px;
-    }
-    .stat-card {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-    }
-    .stat-label { font-size: 11px; color: var(--text-muted); }
-    .stat-val { font-size: 17px; font-weight: 650; margin-top: 2px; font-variant-numeric: tabular-nums; }
-
-    .data-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 12.5px;
-      font-variant-numeric: tabular-nums;
-    }
-    .data-table th, .data-table td {
-      padding: 7px 9px;
-      border-bottom: 1px solid var(--border);
-      text-align: left;
-    }
-    .data-table th { color: var(--text-muted); font-weight: 600; }
-    .data-table td.num, .data-table th.num { text-align: right; }
-
     .status-msg {
       font-size: 12px;
       color: var(--text-muted);
@@ -747,16 +661,10 @@
     <!-- Sidebar -->
     <aside class="sidebar">
       <div class="sidebar-top">
-        <div class="brand-row">
-          <span class="brand">Local Chat</span>
-          <div>
-            <button class="icon-btn" id="themeBtn" title="Toggle theme">◐</button>
-            <button class="icon-btn" id="settingsBtn" title="Settings">⚙</button>
-          </div>
-        </div>
-        <button class="btn btn-primary" id="newChatBtn">+ New Chat</button>
+        <button class="icon-btn" id="settingsBtn" title="Settings" style="align-self: flex-end;">⚙</button>
+        <button class="btn btn-primary" id="newChatBtn" title="New chat">✎ New Chat</button>
         <button class="search-trigger" id="openSearchBtn" type="button">
-          <span>🔍 Search history…</span>
+          <span>🔍</span>
           <span class="kbd">Ctrl+K</span>
         </button>
       </div>
@@ -764,7 +672,6 @@
       <div class="conv-list" id="convList"></div>
 
       <div class="sidebar-footer">
-        <button class="spend-pill" id="statsBtn" title="View usage stats">Spend: $0.00</button>
         <span class="status-msg" id="mcpSummary">0 MCPs</span>
       </div>
     </aside>
@@ -772,13 +679,7 @@
     <!-- Main Chat Area -->
     <main class="main">
       <header class="topbar">
-        <div class="topbar-left">
-          <select class="model-select" id="modelSelect" title="Active model"></select>
-          <div class="mcp-pills" id="mcpPills"></div>
-        </div>
-        <div class="topbar-right">
-          <span class="thread-stats" id="threadStats"></span>
-        </div>
+        <div class="mcp-pills" id="mcpPills"></div>
       </header>
 
       <section class="messages" id="messages">
@@ -791,7 +692,7 @@
       <div class="composer-wrap">
         <div class="composer">
           <textarea id="promptInput" rows="1" placeholder="Message… (Enter to send, Shift+Enter for newline)"></textarea>
-          <button class="btn btn-primary" id="sendBtn">Send</button>
+          <button class="btn btn-primary" id="sendBtn" title="Send" aria-label="Send">➤</button>
           <button class="btn btn-danger" id="stopBtn" style="display:none;">Stop</button>
         </div>
       </div>
@@ -853,10 +754,6 @@
               </div>
             </div>
             <div class="field full">
-              <label>Favorite Models (comma-separated, pinned at top of selector)</label>
-              <input id="cfgFavorites" placeholder="gpt-4o-mini, gpt-4o" />
-            </div>
-            <div class="field full">
               <label>System Prompt (supports <code>{datetime}</code>)</label>
               <textarea id="cfgSystemPrompt" rows="3"></textarea>
             </div>
@@ -889,38 +786,6 @@
     </div>
   </div>
 
-  <!-- Usage Stats Modal -->
-  <div class="modal-backdrop" id="statsModal">
-    <div class="modal">
-      <div class="modal-header">
-        <h3>Usage &amp; Cost Statistics</h3>
-        <button class="icon-btn" data-close="statsModal">✕</button>
-      </div>
-      <div class="modal-body">
-        <div style="display:flex; gap:6px;">
-          <button class="btn btn-sm" data-days="7">Last 7 days</button>
-          <button class="btn btn-sm" data-days="30">Last 30 days</button>
-          <button class="btn btn-sm btn-primary" data-days="0">All time</button>
-        </div>
-        <div class="stats-cards" id="statsCards"></div>
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>Model</th>
-              <th class="num">Turns</th>
-              <th class="num">Input Tokens</th>
-              <th class="num">Output Tokens</th>
-              <th class="num">Cost (USD)</th>
-            </tr>
-          </thead>
-          <tbody id="statsBody"></tbody>
-        </table>
-      </div>
-      <div class="modal-footer">
-        <button class="btn" data-close="statsModal">Close</button>
-      </div>
-    </div>
-  </div>
 
 <script>
   const state = {
@@ -938,19 +803,13 @@
 
   const $ = (id) => document.getElementById(id);
 
-  // Theme initialization
+  // Dark mode: follow OS preference automatically
   function initTheme() {
-    const saved = localStorage.getItem("local-chat-theme");
-    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    const theme = saved || (prefersDark ? "dark" : "light");
-    document.documentElement.setAttribute("data-theme", theme);
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const apply = () => document.documentElement.setAttribute("data-theme", media.matches ? "dark" : "light");
+    apply();
+    media.addEventListener("change", apply);
   }
-  $("themeBtn").onclick = () => {
-    const cur = document.documentElement.getAttribute("data-theme");
-    const next = cur === "dark" ? "light" : "dark";
-    document.documentElement.setAttribute("data-theme", next);
-    localStorage.setItem("local-chat-theme", next);
-  };
 
   function renderMarkdown(text) {
     if (!text) return "";
@@ -973,10 +832,6 @@
     return "$" + n.toFixed(3);
   }
 
-  function fmtNum(v) {
-    return Number(v || 0).toLocaleString();
-  }
-
   async function api(path, opts = {}) {
     const res = await fetch(path, {
       headers: { "Content-Type": "application/json", ...(opts.headers || {}) },
@@ -992,7 +847,6 @@
 
   async function loadConfig() {
     state.config = await api("/api/config");
-    populateModelSelect();
     renderMcpPills();
     updateMcpSummary();
   }
@@ -1002,44 +856,6 @@
     const connected = list.filter((s) => s.status === "connected").length;
     const tools = list.reduce((acc, s) => acc + (s.status === "connected" ? s.tool_count : 0), 0);
     $("mcpSummary").textContent = `${connected} MCP · ${tools} tools`;
-  }
-
-  function populateModelSelect() {
-    const sel = $("modelSelect");
-    const cfg = state.config || {};
-    const favs = (cfg.favorite_models || []).filter(Boolean);
-    const cached = (cfg.cached_models || []).filter(Boolean);
-    const activeModel = state.activeConv?.model || cfg.default_model || "";
-
-    const all = [...new Set([activeModel, cfg.default_model, ...favs, ...cached].filter(Boolean))];
-    sel.innerHTML = "";
-    if (!all.length) {
-      const opt = document.createElement("option");
-      opt.value = "";
-      opt.textContent = "No model configured";
-      sel.appendChild(opt);
-      return;
-    }
-
-    const addGroup = (label, items) => {
-      if (!items.length) return;
-      const g = document.createElement("optgroup");
-      g.label = label;
-      for (const m of items) {
-        const o = document.createElement("option");
-        o.value = m;
-        o.textContent = m;
-        g.appendChild(o);
-      }
-      sel.appendChild(g);
-    };
-
-    const favSet = new Set(favs);
-    const pinned = all.filter((m) => favSet.has(m) || m === cfg.default_model);
-    const others = all.filter((m) => !pinned.includes(m));
-    addGroup("Favorites / Default", pinned);
-    addGroup("Available Models", others);
-    sel.value = activeModel || all[0];
   }
 
   function renderMcpPills() {
@@ -1117,7 +933,6 @@
           renderMessages();
         }
         await loadConversations();
-        await refreshSidebarSpend();
       };
       list.appendChild(el);
     }
@@ -1128,14 +943,13 @@
     state.activeConvId = convId;
     state.activeConv = data.conversation;
     state.messages = data.messages || [];
-    populateModelSelect();
     renderMcpPills();
     renderConversationList();
     renderMessages(highlightMessageId);
   }
 
   async function newConversation() {
-    const model = $("modelSelect").value || state.config?.default_model || "";
+    const model = state.config?.default_model || "";
     const data = await api("/api/conversations", {
       method: "POST",
       body: JSON.stringify({ title: "New Chat", model }),
@@ -1143,7 +957,6 @@
     state.activeConvId = data.conversation.id;
     state.activeConv = data.conversation;
     state.messages = [];
-    populateModelSelect();
     renderMcpPills();
     await loadConversations();
     renderMessages();
@@ -1183,12 +996,9 @@
           <p>Ask a question or query your connected MCP tools. Press <strong>Ctrl+K</strong> anytime to search past conversations.</p>
         </div>
       `;
-      $("threadStats").textContent = "";
       return;
     }
 
-    let threadCost = 0;
-    let threadTokens = 0;
     let highlightEl = null;
 
     for (const m of state.messages) {
@@ -1224,21 +1034,6 @@
       }
       el.appendChild(bubble);
 
-      if (m.role === "assistant" && !m.waiting) {
-        threadCost += Number(m.cost_usd || 0);
-        threadTokens += Number(m.prompt_tokens || 0) + Number(m.completion_tokens || 0);
-        const costLine = document.createElement("div");
-        costLine.className = "cost-line";
-        const parts = [];
-        if (m.model) parts.push(m.model);
-        if (m.prompt_tokens || m.completion_tokens) {
-          parts.push(`${fmtNum(m.prompt_tokens)} in / ${fmtNum(m.completion_tokens)} out`);
-        }
-        parts.push(fmtCost(m.cost_usd));
-        costLine.textContent = parts.join(" · ");
-        el.appendChild(costLine);
-      }
-
       if (highlightMessageId && m.id === highlightMessageId) {
         el.classList.add("highlight");
         highlightEl = el;
@@ -1246,10 +1041,6 @@
 
       box.appendChild(el);
     }
-
-    $("threadStats").textContent = threadTokens
-      ? `Thread: ${fmtNum(threadTokens)} tok · ${fmtCost(threadCost)}`
-      : "";
 
     if (highlightEl) {
       highlightEl.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -1269,7 +1060,7 @@
       await newConversation();
     }
 
-    const model = $("modelSelect").value || state.config?.default_model || "";
+    const model = state.config?.default_model || "";
     if (!model) {
       alert("Please configure a model in Settings first.");
       openSettings();
@@ -1390,7 +1181,6 @@
       $("stopBtn").style.display = "none";
       renderMessages();
       await loadConversations();
-      await refreshSidebarSpend();
     }
   }
 
@@ -1510,7 +1300,6 @@
     $("cfgApiKey").value = cfg.api_key || "";
     $("cfgDefaultModel").value = cfg.default_model || "";
     $("cfgMaxRounds").value = cfg.max_tool_rounds || 10;
-    $("cfgFavorites").value = (cfg.favorite_models || []).join(", ");
     $("cfgSystemPrompt").value = cfg.system_prompt || "";
     $("cfgPricingJson").value = JSON.stringify(cfg.pricing || {}, null, 2);
     $("settingsStatus").textContent = "";
@@ -1635,7 +1424,6 @@
     st.className = "status-msg";
     st.textContent = "Saving and applying MCP connections…";
     try {
-      const favs = $("cfgFavorites").value.split(",").map((s) => s.trim()).filter(Boolean);
       state.config = await api("/api/config", {
         method: "PUT",
         body: JSON.stringify({
@@ -1643,13 +1431,11 @@
           api_key: $("cfgApiKey").value.trim(),
           default_model: $("cfgDefaultModel").value.trim(),
           max_tool_rounds: Number($("cfgMaxRounds").value || 10),
-          favorite_models: favs,
           system_prompt: $("cfgSystemPrompt").value,
           mcp_servers: editingMcps,
           pricing,
         }),
       });
-      populateModelSelect();
       renderMcpPills();
       updateMcpSummary();
       $("settingsModal").classList.remove("open");
@@ -1658,52 +1444,6 @@
       st.textContent = err.message;
     }
   };
-
-  // --- Usage Stats Modal ---
-  async function refreshSidebarSpend() {
-    try {
-      const s = await api("/api/stats");
-      $("statsBtn").textContent = `Spend: ${fmtCost(s.cost_usd)}`;
-    } catch {}
-  }
-
-  async function openStats(days = 0) {
-    $("statsModal").classList.add("open");
-    document.querySelectorAll("#statsModal [data-days]").forEach((b) => {
-      b.classList.toggle("btn-primary", Number(b.dataset.days) === days);
-    });
-    const url = days > 0 ? `/api/stats?days=${days}` : "/api/stats";
-    const s = await api(url);
-
-    $("statsCards").innerHTML = `
-      <div class="stat-card"><div class="stat-label">Total Cost</div><div class="stat-val">${fmtCost(s.cost_usd)}</div></div>
-      <div class="stat-card"><div class="stat-label">Turns</div><div class="stat-val">${fmtNum(s.turns)}</div></div>
-      <div class="stat-card"><div class="stat-label">Input Tokens</div><div class="stat-val">${fmtNum(s.prompt_tokens)}</div></div>
-      <div class="stat-card"><div class="stat-label">Output Tokens</div><div class="stat-val">${fmtNum(s.completion_tokens)}</div></div>
-    `;
-
-    const tbody = $("statsBody");
-    tbody.innerHTML = "";
-    if (!s.by_model.length) {
-      tbody.innerHTML = `<tr><td colspan="5" class="status-msg">No usage recorded yet.</td></tr>`;
-      return;
-    }
-    for (const row of s.by_model) {
-      const tr = document.createElement("tr");
-      tr.innerHTML = `
-        <td>${row.model || "(unknown)"}</td>
-        <td class="num">${fmtNum(row.turns)}</td>
-        <td class="num">${fmtNum(row.prompt_tokens)}</td>
-        <td class="num">${fmtNum(row.completion_tokens)}</td>
-        <td class="num">${fmtCost(row.cost_usd)}</td>
-      `;
-      tbody.appendChild(tr);
-    }
-  }
-
-  document.querySelectorAll("#statsModal [data-days]").forEach((btn) => {
-    btn.onclick = () => openStats(Number(btn.dataset.days));
-  });
 
   // Tabs & Modal Close
   document.querySelectorAll(".tab-btn").forEach((btn) => {
@@ -1722,17 +1462,7 @@
   // Events
   $("newChatBtn").onclick = newConversation;
   $("settingsBtn").onclick = openSettings;
-  $("statsBtn").onclick = () => openStats(0);
   $("sendBtn").onclick = sendMessage;
-
-  $("modelSelect").onchange = async () => {
-    if (!state.activeConvId) return;
-    const res = await api(`/api/conversations/${state.activeConvId}`, {
-      method: "PATCH",
-      body: JSON.stringify({ model: $("modelSelect").value }),
-    });
-    state.activeConv = res.conversation;
-  };
 
   function autoResizeTextarea() {
     const ta = $("promptInput");
@@ -1756,7 +1486,6 @@
     } else if (e.key === "Escape") {
       $("searchModal").classList.remove("open");
       $("settingsModal").classList.remove("open");
-      $("statsModal").classList.remove("open");
     }
   });
 
@@ -1765,7 +1494,6 @@
     initTheme();
     await loadConfig();
     await loadConversations();
-    await refreshSidebarSpend();
     if (state.conversations.length) {
       await selectConversation(state.conversations[0].id);
     }
