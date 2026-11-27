@@ -5,6 +5,18 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.1] - 2026-11-27
+
+### Fixed
+- **MCP servers (mcp SDK 2.x):** configuring an MCP server failed with
+  `AttributeError: tool object has no attribute inputSchema`. The manager now
+  reads the tool input schema from `input_schema` (mcp SDK 2.x) or
+  `inputSchema` (mcp SDK 1.x), and normalizes pydantic-model schemas to plain
+  dicts before handing tools to the OpenAI chat API.
+- **MCP tool errors on mcp SDK 2.x:** the `isError` flag was read from the
+  removed 1.x attribute, silently suppressing tool errors; it now reads
+  `is_error` (2.x) with a fallback to `isError` (1.x).
+
 ## [0.3.0] - 2026-11-27
 
 ### Fixed

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "local-chat"
-version = "0.3.0"
+version = "0.3.1"
 description = "Minimal native-feeling desktop chat client for OpenAI-compatible endpoints and local stdio MCP servers"
 readme = "README.md"
 requires-python = ">=3.11"
